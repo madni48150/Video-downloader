@@ -9,6 +9,7 @@ const crypto = require("crypto");
 const app = express();
 const PORT = Number(process.env.PORT || 8080);
 const FILE_TTL_MS = 30 * 60 * 1000;
+const MAX_FILE_SIZE_BYTES = Number(process.env.MAX_FILE_SIZE_MB || 1024) * 1024 * 1024;
 const MAX_DOWNLOAD_MS = Number(process.env.MAX_DOWNLOAD_SECONDS || 240) * 1000;
 const tempDir = path.join(os.tmpdir(), "downloader-master");
 fs.mkdirSync(tempDir, { recursive: true });
@@ -135,14 +136,20 @@ app.post("/api/download", async (req, res) => {
     await runYtDlp([
       "--no-warnings", "--no-playlist", "--no-part",
       "--restrict-filenames", "-f", formatId,
-      "--merge-output-format", "mp4",
+      "--no-overwrites",
       "-o", output, url
     ], MAX_DOWNLOAD_MS);
 
     const match = fs.readdirSync(tempDir).find(n => n.startsWith(id + "."));
     if (!match) throw new Error("Download finished but no output file was created.");
+    const filePath = path.join(tempDir, match);
+    const stat = fs.statSync(filePath);
+    if (!stat.isFile() || stat.size === 0 || stat.size > MAX_FILE_SIZE_BYTES) {
+      try { fs.unlinkSync(filePath); } catch {}
+      throw new Error("The generated file is empty or exceeds the server size limit.");
+    }
     files.set(id, {
-      path: path.join(tempDir, match),
+      path: filePath,
       name: `download${path.extname(match) || ".mp4"}`,
       expiresAt: Date.now() + FILE_TTL_MS
     });
