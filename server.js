@@ -102,8 +102,12 @@ app.post("/api/info", async (req, res) => {
       resolution: f.resolution || (f.height ? `${f.height}p` : "unknown"),
       height: f.height || null,
       filesize: f.filesize || f.filesize_approx || null,
+      // Keep both camelCase and yt-dlp's lowercase names for frontend compatibility.
       vCodec: f.vcodec === "none" ? "none" : (f.vcodec || ""),
       aCodec: f.acodec === "none" ? "none" : (f.acodec || ""),
+      vcodec: f.vcodec === "none" ? "none" : (f.vcodec || ""),
+      acodec: f.acodec === "none" ? "none" : (f.acodec || ""),
+      format_id: String(f.format_id),
       formatNote: f.format_note || ""
     }));
     res.json({ ok: true, data: {
