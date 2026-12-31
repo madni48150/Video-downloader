@@ -7,6 +7,8 @@ const path = require("path");
 const crypto = require("crypto");
 
 const app = express();
+// Railway runs behind a reverse proxy; trust forwarded HTTPS protocol.
+app.set("trust proxy", 1);
 const PORT = Number(process.env.PORT || 8080);
 const FILE_TTL_MS = 30 * 60 * 1000;
 const MAX_FILE_SIZE_BYTES = Number(process.env.MAX_FILE_SIZE_MB || 1024) * 1024 * 1024;
@@ -159,7 +161,7 @@ app.post("/api/download", async (req, res) => {
     });
     res.json({
       ok: true,
-      url: `${req.protocol}://${req.get("host")}/api/file/${id}`,
+      url: `${(process.env.PUBLIC_BASE_URL || ("https://" + req.get("host"))).replace(/\/$/, "")}/api/file/${id}`,
       expiresInSeconds: FILE_TTL_MS / 1000
     });
   } catch (err) {
