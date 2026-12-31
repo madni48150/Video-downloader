@@ -95,7 +95,7 @@ app.post("/api/info", async (req, res) => {
   try {
     const result = await runYtDlp([
       "--dump-single-json", "--no-warnings", "--no-playlist",
-      "--skip-download", url
+      "--skip-download", "--js-runtimes", "node", url
     ], 120000);
     const info = JSON.parse(result.stdout);
     const formats = (info.formats || []).filter(f => f.format_id).map(f => ({
@@ -141,7 +141,7 @@ app.post("/api/download", async (req, res) => {
   try {
     await runYtDlp([
       "--no-warnings", "--no-playlist", "--no-part",
-      "--restrict-filenames", "-f", formatId,
+      "--restrict-filenames", "--js-runtimes", "node", "-f", formatId,
       "--no-overwrites",
       "-o", output, url
     ], MAX_DOWNLOAD_MS);
